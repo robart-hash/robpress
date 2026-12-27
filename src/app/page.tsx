@@ -9,6 +9,7 @@ import { LocalClock } from "./local-clock";
 import { WorkoutOverview } from "./workout-overview";
 import { MusicPlayer } from "./music-player";
 import { CloudSync } from "./cloud-sync";
+import { StepCounter, useStepCounter } from "./step-counter";
 import { WellnessTracker, useWellness, saveWellness, useToday } from "./wellness-tracker";
 import { DashboardOnboarding, defaultPreferences, getPreferencesSnapshot, getServerPreferencesSnapshot, readPreferences, subscribePreferences, writePreferences, type Preferences } from "./dashboard-onboarding";
 import {
@@ -164,6 +165,7 @@ function ProgressBar({ percent, tone }: { percent: number; tone: string }) {
 
 export default function DashboardPage() {
   const [activeNav, setActiveNav] = useState("Dashboard");
+  const stepCounter = useStepCounter();
   const savedPreferences = useSyncExternalStore(subscribePreferences, getPreferencesSnapshot, getServerPreferencesSnapshot);
   const preferences = readPreferences(savedPreferences ?? "") ?? defaultPreferences;
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -501,7 +503,7 @@ export default function DashboardPage() {
         ) : activeNav === "Workouts" ? (
           <WorkoutOverview />
         ) : activeNav === "Nutrition" || activeNav === "Progress" || activeNav === "Reminders" ? (
-          <WellnessTracker key={activeNav} section={activeNav} />
+          <WellnessTracker key={activeNav} section={activeNav} stepControl={<StepCounter counter={stepCounter} />} />
         ) : (
           <div className="coming-soon-wrap view-enter" key={activeNav}>
             <div className="coming-soon-card">

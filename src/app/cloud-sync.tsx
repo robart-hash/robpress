@@ -5,6 +5,12 @@ import { Cloud, X } from "lucide-react";
 import { supabase } from "./supabase-client";
 
 const keys = ["robpress-wellness-v1", "robpress-tracker-v1"] as const;
+function localBackup() {
+  return Object.fromEntries(keys.map((key) => {
+    const raw = localStorage.getItem(key);
+    try { return [key, raw ? JSON.parse(raw) : null]; } catch { return [key, null]; }
+  }));
+}
 export function CloudSync() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -13,10 +19,29 @@ export function CloudSync() {
   const [signup, setSignup] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [autoSync, setAutoSync] = useState(false);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
     return () => data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (!userId || !autoSync) return;
+    let timer: number | undefined;
+    const queue = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void supabase.from("robpress_data").upsert({ user_id: userId, data: localBackup(), updated_at: new Date().toISOString() })
+          .then(({ error }) => { if (error) setMessage(error.message); });
+      }, 1500);
+    };
+    window.addEventListener("robpress-wellness-change", queue);
+    window.addEventListener("robpress-tracker-change", queue);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("robpress-wellness-change", queue);
+      window.removeEventListener("robpress-tracker-change", queue);
+    };
+  }, [userId, autoSync]);
   async function authenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -30,13 +55,11 @@ export function CloudSync() {
   async function backup() {
     if (!userId) return;
     setBusy(true);
-    const data = Object.fromEntries(keys.map((key) => {
-      const raw = localStorage.getItem(key);
-      try { return [key, raw ? JSON.parse(raw) : null]; } catch { return [key, null]; }
-    }));
+    const data = localBackup();
     const { error } = await supabase.from("robpress_data").upsert({ user_id: userId, data, updated_at: new Date().toISOString() });
     setMessage(error?.message ?? "Backup saved to Supabase.");
     setBusy(false);
+    return !error;
   }
   async function restore() {
     if (!userId || !window.confirm("Replace this device’s tracker data with your cloud backup?")) return;
@@ -60,8 +83,12 @@ export function CloudSync() {
       {userId ? <div className="cloud-actions">
         <p>Back up or restore your tracker data.</p>
         <button disabled={busy} onClick={backup}>Back up this device</button>
+        <button disabled={busy} onClick={async () => {
+          if (autoSync) setAutoSync(false);
+          else if (await backup()) setAutoSync(true);
+        }}>{autoSync ? "Turn automatic backup off" : "Enable automatic backup"}</button>
         <button disabled={busy} onClick={restore}>Restore cloud backup</button>
-        <button disabled={busy} onClick={async () => { await supabase.auth.signOut(); setMessage("Signed out."); }}>Sign out</button>
+        <button disabled={busy} onClick={async () => { setAutoSync(false); await supabase.auth.signOut(); setMessage("Signed out."); }}>Sign out</button>
       </div> : <form onSubmit={authenticate}>
         <p>Sign in to save a backup across devices. Local tracking works without an account.</p>
         <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>

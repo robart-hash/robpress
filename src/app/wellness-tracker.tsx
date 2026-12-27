@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 
 export type Meal = { id: string; name: string; calories: number; protein: number; carbs: number; fats: number; date: string };
-export type ProgressEntry = { id: string; weight: number; steps: number; minutes: number; water: number; date: string };
+export type ProgressEntry = { id: string; weight: number; steps: number; minutes: number; water: number; date: string; source?: "motion" };
 export type ReminderEntry = { id: string; title: string; time: string; done: boolean; date?: string };
 export type Wellness = { meals: Meal[]; progress: ProgressEntry[]; reminders: ReminderEntry[] };
 const empty: Wellness = { meals: [], progress: [], reminders: [] };
@@ -44,7 +44,19 @@ function subscribeDay(fn: () => void) {
 export function useToday() {
   return useSyncExternalStore(subscribeDay, today, serverSnapshot);
 }
-export function WellnessTracker({ section }: { section: "Nutrition" | "Progress" | "Reminders" }) {
+export function recordMotionStep() {
+  let data = empty;
+  try {
+    const parsed = JSON.parse(snapshot());
+    if (Array.isArray(parsed.meals) && Array.isArray(parsed.progress) && Array.isArray(parsed.reminders)) data = parsed;
+  } catch { /* Start with an empty tracker. */ }
+  const date = today();
+  const existing = data.progress.find((entry) => entry.date === date && entry.source === "motion");
+  saveWellness({ ...data, progress: existing
+    ? data.progress.map((entry) => entry.id === existing.id ? { ...entry, steps: entry.steps + 1 } : entry)
+    : [{ id: crypto.randomUUID(), date, source: "motion", steps: 1, weight: 0, minutes: 0, water: 0 }, ...data.progress] });
+}
+export function WellnessTracker({ section, stepControl }: { section: "Nutrition" | "Progress" | "Reminders"; stepControl: ReactNode }) {
   const data = useWellness();
   const currentDay = useToday();
   const [selectedDay, setSelectedDay] = useState("");
@@ -80,6 +92,7 @@ export function WellnessTracker({ section }: { section: "Nutrition" | "Progress"
   return <div className="page-content workout-page wellness-page">
     <header className="workout-hero"><h1>{section}</h1></header>
     {section === "Reminders" && day && <ReminderCalendar day={day} reminders={data.reminders} onSelect={setSelectedDay} />}
+    {section === "Progress" && stepControl}
     <section className="workout-surface tracker-form">
       <h2>{section === "Nutrition" ? "Log a meal" : section === "Progress" ? "Log daily progress" : "Add reminder"}</h2>
       <form onSubmit={submit}>
