@@ -1,0 +1,15 @@
+Brotheric font integration
+==========================
+
+The uploaded Brotheric demo font package is included in public/fonts:
+- brotheric-regular-demo.otf
+- brotheric-ink-bleed-demo.otf
+
+The regular Brotheric face is used for the RobPress wordmark and hero headline.
+The ink-bleed face is included as an alternate display face for future styling.
+Everyday navigation, form controls, metrics and explanatory text remain in a
+system sans-serif so the interface stays readable and easy to use.
+
+The supplied files identify themselves as demo fonts from Burntilldead Studio.
+Check the foundry's current licence and obtain the appropriate licence before
+using the font in a public/commercial deployment.
