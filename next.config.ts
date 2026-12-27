@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
     images: { unoptimized: true },
   } : {}),
   /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: process.env.GITHUB_PAGES_BUILD !== "true",
+  partialPrefetching: process.env.GITHUB_PAGES_BUILD !== "true",
   turbopack: {
     rules: {
       "*.css": {
