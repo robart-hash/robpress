@@ -504,7 +504,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <footer className="dashboard-footer">
-              <span>© {new Date().getFullYear()} RobPress</span>
+              <span>© RobPress</span>
               <a href="https://www.instagram.com/heysiri__07/" target="_blank" rel="noopener noreferrer">
                 <ArrowUpRight size={15} aria-hidden="true" /> Contact · @heysiri__07
               </a>
