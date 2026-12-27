@@ -131,3 +131,17 @@
 }
 .cloud-dialog button { cursor: pointer; }
 .cloud-dialog p { color: #c9ced8; }
+.reminder-calendar { background: linear-gradient(140deg, #293d49, #292d3b); }
+.calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.calendar-heading button, .calendar-grid button {
+  border: 1px solid #ffffff16; border-radius: 9px; background: #ffffff08; color: #f1f2f5;
+}
+.calendar-heading button { display: grid; place-items: center; width: 36px; height: 36px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendar-weekday { text-align: center; color: #becbd7; font-size: 12px; padding: 5px 0; }
+.calendar-grid button { position: relative; min-height: 42px; padding: 8px 2px 13px; }
+.calendar-grid button[aria-pressed="true"] { background: #a2d6ef; color: #17242e; border-color: #a2d6ef; }
+.calendar-grid i { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px; border-radius: 50%; }
+.calendar-mark { background: #f3bc79; }
+.calendar-done { background: #a7dc92; }
+@media (max-width: 480px) { .calendar-grid { gap: 3px; } .calendar-weekday { font-size: 10px; } }

@@ -265,7 +265,7 @@ export default function DashboardPage() {
     event.preventDefault();
     const title = reminderTitle.trim();
     if (!title) return;
-    saveWellness({ ...wellness, reminders: [{ id: crypto.randomUUID(), title, time: reminderTime, done: false }, ...wellness.reminders] });
+    saveWellness({ ...wellness, reminders: [{ id: crypto.randomUUID(), title, time: reminderTime, done: false, date: today }, ...wellness.reminders] });
     setReminderTitle("");
     setShowReminderForm(false);
     setNotice("Reminder added");

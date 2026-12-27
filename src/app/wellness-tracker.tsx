@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 
 export type Meal = { id: string; name: string; calories: number; protein: number; carbs: number; fats: number; date: string };
 export type ProgressEntry = { id: string; weight: number; steps: number; minutes: number; water: number; date: string };
-export type ReminderEntry = { id: string; title: string; time: string; done: boolean };
+export type ReminderEntry = { id: string; title: string; time: string; done: boolean; date?: string };
 export type Wellness = { meals: Meal[]; progress: ProgressEntry[]; reminders: ReminderEntry[] };
 const empty: Wellness = { meals: [], progress: [], reminders: [] };
 const key = "robpress-wellness-v1";
@@ -46,6 +46,9 @@ export function useToday() {
 }
 export function WellnessTracker({ section }: { section: "Nutrition" | "Progress" | "Reminders" }) {
   const data = useWellness();
+  const currentDay = useToday();
+  const [selectedDay, setSelectedDay] = useState("");
+  const day = selectedDay || currentDay;
   const [message, setMessage] = useState("");
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,7 +65,7 @@ export function WellnessTracker({ section }: { section: "Nutrition" | "Progress"
     } else {
       const title = String(values.get("title")).trim();
       if (!title) return;
-      saveWellness({ ...data, reminders: [{ id, title, time: String(values.get("time")), done: false }, ...data.reminders] });
+      saveWellness({ ...data, reminders: [{ id, title, time: String(values.get("time")), done: false, date: day || today() }, ...data.reminders] });
     }
     form.reset();
     setMessage("Saved.");
@@ -75,7 +78,8 @@ export function WellnessTracker({ section }: { section: "Nutrition" | "Progress"
     setMessage("Entry removed.");
   };
   return <div className="page-content workout-page wellness-page">
-    <header className="workout-hero"><div><span className="workout-kicker">Daily tracker</span><h1>{section}</h1></div></header>
+    <header className="workout-hero"><h1>{section}</h1></header>
+    {section === "Reminders" && day && <ReminderCalendar day={day} reminders={data.reminders} onSelect={setSelectedDay} />}
     <section className="workout-surface tracker-form">
       <h2>{section === "Nutrition" ? "Log a meal" : section === "Progress" ? "Log daily progress" : "Add reminder"}</h2>
       <form onSubmit={submit}>
@@ -90,10 +94,37 @@ export function WellnessTracker({ section }: { section: "Nutrition" | "Progress"
       </form>
       <p role="status">{message}</p>
     </section>
-    <section className="workout-surface workout-history"><h2>Entries</h2><ul>
+    <section className="workout-surface workout-history"><h2>{section === "Reminders" ? "Selected day" : "Entries"}</h2><ul>
       {section === "Nutrition" && data.meals.map((item) => <li key={item.id}><span>{item.name}<small>{item.date} · {item.protein}g protein · {item.carbs}g carbs · {item.fats}g fat</small></span><strong>{item.calories} kcal</strong><button aria-label="Remove meal" onClick={() => remove(item.id)}><Trash2 size={16} /></button></li>)}
       {section === "Progress" && data.progress.map((item) => <li key={item.id}><span>{item.date}<small>{item.steps} steps · {item.minutes} min · {item.water} L</small></span><strong>{item.weight} kg</strong><button aria-label="Remove progress" onClick={() => remove(item.id)}><Trash2 size={16} /></button></li>)}
-      {section === "Reminders" && data.reminders.map((item) => <li key={item.id}><span>{item.title}<small>{item.time}</small></span><button aria-label={item.done ? "Mark incomplete" : "Mark complete"} aria-pressed={item.done} onClick={() => saveWellness({ ...data, reminders: data.reminders.map((r) => r.id === item.id ? { ...r, done: !r.done } : r) })}>{item.done ? <Check size={16} /> : "Done"}</button><button aria-label="Remove reminder" onClick={() => remove(item.id)}><Trash2 size={16} /></button></li>)}
-    </ul>{(section === "Nutrition" ? !data.meals.length : section === "Progress" ? !data.progress.length : !data.reminders.length) && <p>No entries yet.</p>}</section>
+      {section === "Reminders" && data.reminders.filter((item) => (item.date || currentDay) === day).map((item) => <li key={item.id}><span>{item.title}<small>{item.time}</small></span><button aria-label={item.done ? "Mark incomplete" : "Mark complete"} aria-pressed={item.done} onClick={() => saveWellness({ ...data, reminders: data.reminders.map((r) => r.id === item.id ? { ...r, done: !r.done } : r) })}>{item.done ? <Check size={16} /> : "Done"}</button><button aria-label="Remove reminder" onClick={() => remove(item.id)}><Trash2 size={16} /></button></li>)}
+    </ul>{(section === "Nutrition" ? !data.meals.length : section === "Progress" ? !data.progress.length : !data.reminders.some((r) => (r.date || currentDay) === day)) && <p>No entries yet.</p>}</section>
   </div>;
+}
+
+function ReminderCalendar({ day, reminders, onSelect }: { day: string; reminders: ReminderEntry[]; onSelect: (day: string) => void }) {
+  const [year, month] = day.split("-").map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const format = (date: Date) => date.toISOString().slice(0, 10);
+  function shift(amount: number) { onSelect(format(new Date(Date.UTC(year, month - 1 + amount, 1)))); }
+  return <section className="workout-surface reminder-calendar" aria-label="Reminder calendar">
+    <div className="calendar-heading">
+      <button aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeft size={18} /></button>
+      <h2>{first.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h2>
+      <button aria-label="Next month" onClick={() => shift(1)}><ChevronRight size={18} /></button>
+    </div>
+    <div className="calendar-grid">
+      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label) => <span className="calendar-weekday" key={label}>{label}</span>)}
+      {Array.from({ length: first.getUTCDay() }, (_, i) => <span key={`blank-${i}`} />)}
+      {Array.from({ length }, (_, i) => {
+        const date = format(new Date(Date.UTC(year, month - 1, i + 1)));
+        const entries = reminders.filter((r) => r.date === date);
+        return <button key={date} aria-label={`${date}, ${entries.length} reminders`} aria-pressed={day === date} onClick={() => onSelect(date)}>
+          {i + 1}<i className={entries.length ? (entries.every((r) => r.done) ? "calendar-done" : "calendar-mark") : ""} />
+        </button>;
+      })}
+    </div>
+    <p>Selected date · {day}</p>
+  </section>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Activity, Dumbbell, Footprints, Plus, Scale, Wind } from "lucide-react";
+import { Dumbbell, Footprints, Plus, Scale, Wind } from "lucide-react";
 
 type Category = "Strength" | "Cardio" | "Mobility";
 type WorkoutLog = { id: number; exercise: string; category: Category; weight: number; reps: number; sets: number; minutes: number; date: string };
@@ -74,8 +74,7 @@ export function WorkoutOverview() {
   }
   return <div className="page-content workout-page">
     <header className="workout-hero">
-      <div><span className="workout-kicker"><Activity size={15} /> Training tracker</span><h1>Workouts</h1><p>Track exercises and body weight in one place.</p></div>
-      <div className="workout-hero-art" aria-hidden="true"><Dumbbell size={60} strokeWidth={1.3} /></div>
+      <h1>Workouts</h1>
     </header>
     <div className="workout-stats">
       <div><span>Exercises logged</span><strong>{data.workouts.length}</strong></div>
@@ -102,7 +101,6 @@ export function WorkoutOverview() {
       </section>
       <section className="workout-surface tracker-form tracker-weight">
         <h2><Scale size={20} /> Body weight</h2>
-        <p>Log your weight to follow changes over time.</p>
         <form onSubmit={logWeight}>
           <label>Weight (kg)<input type="number" min="1" max="700" step="0.1" value={bodyWeight} onChange={(e) => setBodyWeight(e.target.value)} required placeholder="e.g. 75.5" /></label>
           <button className="workout-primary" type="submit">Save weight</button>
