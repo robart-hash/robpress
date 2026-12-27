@@ -781,6 +781,7 @@
   transition: color .25s ease;
 }
 .dashboard-footer a:hover { color: #c5aceb; }
+.music-toggle { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-footer a { transition: none; }
 }

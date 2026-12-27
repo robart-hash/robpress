@@ -7,6 +7,7 @@ import { PhotoCollage } from "./photo-collage";
 import { WelcomeExperience } from "./welcome-experience";
 import { LocalClock } from "./local-clock";
 import { WorkoutOverview } from "./workout-overview";
+import { MusicPlayer } from "./music-player";
 import { DashboardOnboarding, defaultPreferences, getPreferencesSnapshot, getServerPreferencesSnapshot, readPreferences, subscribePreferences, writePreferences, type Preferences } from "./dashboard-onboarding";
 import {
   Activity,
@@ -360,6 +361,7 @@ export default function DashboardPage() {
             <div className="breadcrumb"><strong>{activeNav}</strong></div>
           </div>
           <div className="topbar-actions">
+            <MusicPlayer />
             <label className="search-box"><Search size={17} /><input aria-label="Search RobPress" placeholder="Search" /><kbd>⌘ K</kbd></label>
             <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setActiveNav("Reminders")}><Bell size={19} /><i /></button>
             <button className="top-avatar" aria-label="Open profile" onClick={() => setActiveNav("Settings")}>R</button>
