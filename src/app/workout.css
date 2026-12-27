@@ -119,3 +119,15 @@
 .tracker-status { color: #b4e694 !important; }
 .tracker-form .workout-filters button[aria-pressed="true"] { background: #c6b0f5; border-color: #c6b0f5; }
 @media (max-width: 760px) { .tracker-layout { grid-template-columns: 1fr; } }
+.cloud-dialog {
+  width: min(420px, calc(100% - 28px)); border: 1px solid #ffffff26; border-radius: 20px;
+  padding: 24px; background: #252b35; color: #f1f2f5;
+}
+.cloud-dialog::backdrop { background: #0009; }
+.cloud-dialog form, .cloud-dialog label, .cloud-actions { display: grid; gap: 10px; }
+.cloud-dialog input, .cloud-dialog button {
+  border: 1px solid #ffffff28; border-radius: 9px; padding: 9px 12px;
+  color: inherit; background: #ffffff0b; font: inherit;
+}
+.cloud-dialog button { cursor: pointer; }
+.cloud-dialog p { color: #c9ced8; }

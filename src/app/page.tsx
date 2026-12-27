@@ -8,6 +8,8 @@ import { WelcomeExperience } from "./welcome-experience";
 import { LocalClock } from "./local-clock";
 import { WorkoutOverview } from "./workout-overview";
 import { MusicPlayer } from "./music-player";
+import { CloudSync } from "./cloud-sync";
+import { WellnessTracker, useWellness, saveWellness, useToday } from "./wellness-tracker";
 import { DashboardOnboarding, defaultPreferences, getPreferencesSnapshot, getServerPreferencesSnapshot, readPreferences, subscribePreferences, writePreferences, type Preferences } from "./dashboard-onboarding";
 import {
   Activity,
@@ -29,7 +31,6 @@ import {
   Send,
   Settings,
   TrendingUp,
-  Utensils,
   X,
   Zap,
   type LucideIcon,
@@ -45,7 +46,7 @@ import {
 } from "recharts";
 
 type Reminder = {
-  id: number;
+  id: string;
   title: string;
   detail: string;
   time: string;
@@ -64,36 +65,6 @@ const navigation: { label: string; icon: LucideIcon }[] = [
   { label: "Nutrition", icon: Apple },
   { label: "Progress", icon: TrendingUp },
   { label: "Reminders", icon: Bell },
-];
-
-const initialReminders: Reminder[] = [
-  {
-    id: 1,
-    title: "Drink water",
-    detail: "",
-    time: "12:00 PM",
-    icon: Droplets,
-    tone: "blue",
-    done: true,
-  },
-  {
-    id: 2,
-    title: "Lunch",
-    detail: "",
-    time: "1:30 PM",
-    icon: Utensils,
-    tone: "orange",
-    done: false,
-  },
-  {
-    id: 3,
-    title: "Workout",
-    detail: "",
-    time: "6:00 PM",
-    icon: Dumbbell,
-    tone: "purple",
-    done: false,
-  },
 ];
 
 const chartData: Record<string, ChartPoint[]> = {
@@ -200,7 +171,8 @@ export default function DashboardPage() {
   const [period, setPeriod] = useState("7D");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [ringActive, setRingActive] = useState(false);
-  const [reminders, setReminders] = useState(initialReminders);
+  const wellness = useWellness();
+  const reminders: Reminder[] = wellness.reminders.map((item) => ({ ...item, detail: "", icon: Bell, tone: "blue" }));
   const [showReminderForm, setShowReminderForm] = useState(false);
   const [reminderTitle, setReminderTitle] = useState("");
   const [reminderTime, setReminderTime] = useState("4:00 PM");
@@ -220,7 +192,20 @@ export default function DashboardPage() {
     setShowOnboarding(false);
   }
 
-  const orderedMetrics = [...metricCards].sort((a, b) => Number(b.title === preferences.focus) - Number(a.title === preferences.focus));
+  const today = useToday();
+  const mealsToday = wellness.meals.filter((meal) => meal.date === today);
+  const progressToday = wellness.progress.filter((entry) => entry.date === today);
+  const nutrition = mealsToday.reduce((sum, meal) => ({ calories: sum.calories + meal.calories, protein: sum.protein + meal.protein, carbs: sum.carbs + meal.carbs, fats: sum.fats + meal.fats }), { calories: 0, protein: 0, carbs: 0, fats: 0 });
+  const water = progressToday.reduce((sum, entry) => sum + entry.water, 0);
+  const activity = progressToday.reduce((sum, entry) => sum + entry.minutes, 0);
+  const values: Record<string, number> = { Calories: nutrition.calories, Water: water, Activity: activity, Protein: nutrition.protein };
+  const targets: Record<string, number> = { Calories: 2000, Water: 2.5, Activity: 60, Protein: 120 };
+  const orderedMetrics = metricCards.map((metric) => ({
+    ...metric,
+    value: Number(values[metric.title].toFixed(1)).toLocaleString("en-US"),
+    percent: Math.min(100, values[metric.title] / targets[metric.title] * 100),
+    remaining: `${Number(Math.max(0, targets[metric.title] - values[metric.title]).toFixed(1)).toLocaleString("en-US")}${metric.title === "Water" ? "L" : metric.title === "Activity" ? "m" : metric.title === "Protein" ? "g" : ""} left`,
+  })).sort((a, b) => Number(b.title === preferences.focus) - Number(a.title === preferences.focus));
 
   useEffect(() => {
     const home = homeRef.current;
@@ -250,37 +235,37 @@ export default function DashboardPage() {
     [reminders],
   );
 
-  // Demo step counts retain the original chart's relative bar heights.
-  const chart = chartData[period].map(({ day, minutes }) => ({ day, steps: minutes * 100 }));
+  const chart = useMemo(() => {
+    if (!today) return chartData[period].map(({ day }) => ({ day, steps: 0 }));
+    const end = new Date(today + "T12:00:00Z").getTime();
+    const count = period === "7D" ? 7 : period === "30D" ? 4 : 3;
+    const width = period === "7D" ? 1 : period === "30D" ? 8 : 30;
+    return Array.from({ length: count }, (_, index) => {
+      const last = end - (count - 1 - index) * width * 86400000;
+      const first = index === 0 && period === "30D" ? end - 29 * 86400000 : last - (width - 1) * 86400000;
+      const date = new Date(last);
+      const day = period === "7D" ? date.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }) : date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+      const steps = wellness.progress.filter((entry) => {
+        const time = new Date(entry.date + "T12:00:00Z").getTime();
+        return time >= first && time <= last;
+      }).reduce((sum, entry) => sum + entry.steps, 0);
+      return { day, steps };
+    });
+  }, [today, period, wellness.progress]);
   const totalSteps = chart.reduce((sum, point) => sum + point.steps, 0);
   const stepAxisMax = Math.ceil(Math.max(preferences.stepGoal, ...chart.map((point) => point.steps)) / 1000) * 1000;
   const stepTicks = Array.from({ length: stepAxisMax / 1000 }, (_, index) => (index + 1) * 1000);
   const selectedPoint = chart.find((point) => point.day === selectedDay);
 
-  function toggleReminder(id: number) {
-    setReminders((current) =>
-      current.map((reminder) =>
-        reminder.id === id ? { ...reminder, done: !reminder.done } : reminder,
-      ),
-    );
+  function toggleReminder(id: string) {
+    saveWellness({ ...wellness, reminders: wellness.reminders.map((r) => r.id === id ? { ...r, done: !r.done } : r) });
   }
 
   function addReminder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = reminderTitle.trim();
     if (!title) return;
-    setReminders((current) => [
-      ...current,
-      {
-        id: Date.now(),
-        title,
-        detail: "",
-        time: reminderTime,
-        icon: Bell,
-        tone: "purple",
-        done: false,
-      },
-    ]);
+    saveWellness({ ...wellness, reminders: [{ id: crypto.randomUUID(), title, time: reminderTime, done: false }, ...wellness.reminders] });
     setReminderTitle("");
     setShowReminderForm(false);
     setNotice("Reminder added");
@@ -361,6 +346,7 @@ export default function DashboardPage() {
             <div className="breadcrumb"><strong>{activeNav}</strong></div>
           </div>
           <div className="topbar-actions">
+            <CloudSync />
             <MusicPlayer />
             <label className="search-box"><Search size={17} /><input aria-label="Search RobPress" placeholder="Search" /><kbd>⌘ K</kbd></label>
             <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setActiveNav("Reminders")}><Bell size={19} /><i /></button>
@@ -391,8 +377,8 @@ export default function DashboardPage() {
             <section className="metrics-grid" aria-label="Daily health statistics" data-reveal>
               {orderedMetrics.map((metric) => {
                 return (
-                  <article className={`metric-card metric-${metric.tone}`} key={metric.title} tabIndex={metric.title === "Activity" ? undefined : 0}>
-                    {metric.title === "Activity" && <button className="metric-open" aria-label="Open workout overview" onClick={() => setActiveNav("Workouts")} />}
+                  <article className={`metric-card metric-${metric.tone}`} key={metric.title}>
+                    <button className="metric-open" aria-label={`Open ${metric.title} tracker`} onClick={() => setActiveNav(metric.title === "Activity" ? "Workouts" : metric.title === "Water" ? "Progress" : "Nutrition")} />
                     <span className="metric-photo" aria-hidden="true">
                       <Image src={`/metric-${metric.title.toLowerCase()}.webp`} alt="" width={640} height={480} unoptimized />
                     </span>
@@ -415,7 +401,7 @@ export default function DashboardPage() {
                       {Object.keys(chartData).map((item) => <button key={item} aria-pressed={period === item} className={period === item ? "selected" : ""} onClick={() => { setPeriod(item); setSelectedDay(null); }}>{item}</button>)}
                     </div>
                   </div>
-                  <div className="activity-summary"><strong>{totalSteps.toLocaleString("en-US")}</strong><span className="trend-up"><ArrowUpRight size={14} /> 12.8%</span></div>
+                  <div className="activity-summary"><strong>{totalSteps.toLocaleString("en-US")}</strong><span className="trend-up">steps</span></div>
                   <div className="chart-wrap">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={chart} margin={{ top: 14, right: 8, left: 0, bottom: 0 }} barCategoryGap="34%"
@@ -449,21 +435,21 @@ export default function DashboardPage() {
                   </div>
                   <div className="nutrition-content">
                     <div className="nutrition-ring-wrap">
-                      <div className={`nutrition-ring-target ${ringActive ? "ring-active" : ""}`} tabIndex={0} role="img" aria-label="1,250 calories logged"
+                      <div className={`nutrition-ring-target ${ringActive ? "ring-active" : ""}`} tabIndex={0} role="img" aria-label={`${nutrition.calories} calories logged`}
                         onPointerEnter={() => setRingActive(true)} onPointerLeave={() => setRingActive(false)}
                         onPointerDown={() => setRingActive(true)} onPointerUp={(event) => { if (event.pointerType !== "mouse") setRingActive(false); }}
                         onPointerCancel={() => setRingActive(false)} onBlur={() => setRingActive(false)}>
-                        <div className="nutrition-ring" aria-hidden="true"><span className="nutrition-ring-text"><strong>1,250</strong><span>kcal</span></span></div>
+                        <div className="nutrition-ring" style={{ background: `conic-gradient(#b6a5f0 0% ${Math.min(100, nutrition.calories / 20)}%, #343d31 ${Math.min(100, nutrition.calories / 20)}% 100%)` }} aria-hidden="true"><span className="nutrition-ring-text"><strong>{nutrition.calories.toLocaleString("en-US")}</strong><span>kcal</span></span></div>
                       </div>
-                      <div className="ring-caption">750 left</div>
+                      <div className="ring-caption">{Math.max(0, 2000 - nutrition.calories).toLocaleString("en-US")} left</div>
                     </div>
                     <div className="macro-list">
-                      <div className="macro-row"><div className="macro-heading"><span><i className="macro-dot protein-dot" /> Protein</span><strong>65g <small>/ 120g</small></strong></div><ProgressBar percent={54} tone="purple" /></div>
-                      <div className="macro-row"><div className="macro-heading"><span><i className="macro-dot carbs-dot" /> Carbs</span><strong>140g <small>/ 220g</small></strong></div><ProgressBar percent={64} tone="orange" /></div>
-                      <div className="macro-row"><div className="macro-heading"><span><i className="macro-dot fats-dot" /> Fats</span><strong>42g <small>/ 65g</small></strong></div><ProgressBar percent={65} tone="blue" /></div>
+                      <div className="macro-row"><div className="macro-heading"><span><i className="macro-dot protein-dot" /> Protein</span><strong>{nutrition.protein.toFixed(1)}g <small>/ 120g</small></strong></div><ProgressBar percent={nutrition.protein / 120 * 100} tone="purple" /></div>
+                      <div className="macro-row"><div className="macro-heading"><span><i className="macro-dot carbs-dot" /> Carbs</span><strong>{nutrition.carbs.toFixed(1)}g <small>/ 220g</small></strong></div><ProgressBar percent={nutrition.carbs / 220 * 100} tone="orange" /></div>
+                      <div className="macro-row"><div className="macro-heading"><span><i className="macro-dot fats-dot" /> Fats</span><strong>{nutrition.fats.toFixed(1)}g <small>/ 65g</small></strong></div><ProgressBar percent={nutrition.fats / 65 * 100} tone="blue" /></div>
                     </div>
                   </div>
-                  <button className="log-meal-button" onClick={() => setNotice("Coming soon") }><Plus size={16} /> Add meal</button>
+                  <button className="log-meal-button" onClick={() => setActiveNav("Nutrition")}><Plus size={16} /> Add meal</button>
                 </section>
               </div>
 
@@ -514,6 +500,8 @@ export default function DashboardPage() {
           </div>
         ) : activeNav === "Workouts" ? (
           <WorkoutOverview onDashboard={() => setActiveNav("Dashboard")} />
+        ) : activeNav === "Nutrition" || activeNav === "Progress" || activeNav === "Reminders" ? (
+          <WellnessTracker key={activeNav} section={activeNav} onDashboard={() => setActiveNav("Dashboard")} />
         ) : (
           <div className="coming-soon-wrap view-enter" key={activeNav}>
             <div className="coming-soon-card">
