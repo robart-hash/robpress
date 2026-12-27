@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 
 export type Meal = { id: string; name: string; calories: number; protein: number; carbs: number; fats: number; date: string };
 export type ProgressEntry = { id: string; weight: number; steps: number; minutes: number; water: number; date: string };
@@ -44,7 +44,7 @@ function subscribeDay(fn: () => void) {
 export function useToday() {
   return useSyncExternalStore(subscribeDay, today, serverSnapshot);
 }
-export function WellnessTracker({ section, onDashboard }: { section: "Nutrition" | "Progress" | "Reminders"; onDashboard: () => void }) {
+export function WellnessTracker({ section }: { section: "Nutrition" | "Progress" | "Reminders" }) {
   const data = useWellness();
   const [message, setMessage] = useState("");
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -75,7 +75,6 @@ export function WellnessTracker({ section, onDashboard }: { section: "Nutrition"
     setMessage("Entry removed.");
   };
   return <div className="page-content workout-page wellness-page">
-    <button className="workout-back" onClick={onDashboard}><ArrowLeft size={16} /> Dashboard</button>
     <header className="workout-hero"><div><span className="workout-kicker">Daily tracker</span><h1>{section}</h1></div></header>
     <section className="workout-surface tracker-form">
       <h2>{section === "Nutrition" ? "Log a meal" : section === "Progress" ? "Log daily progress" : "Add reminder"}</h2>

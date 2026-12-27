@@ -760,6 +760,18 @@
   font-weight: 650;
 }
 
+.dashboard-home .section-heading h2,
+.dashboard-home .panel-heading h2,
+.dashboard-home .quick-title,
+.workout-page h1,
+.workout-page h2,
+.coming-soon-card h1 {
+  font-family: "Coherent Relations", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .dashboard-footer {
   display: flex;
   align-items: center;

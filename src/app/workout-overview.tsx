@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
-import { Activity, ArrowLeft, Dumbbell, Footprints, Plus, Scale, Wind } from "lucide-react";
+import { Activity, Dumbbell, Footprints, Plus, Scale, Wind } from "lucide-react";
 
 type Category = "Strength" | "Cardio" | "Mobility";
 type WorkoutLog = { id: number; exercise: string; category: Category; weight: number; reps: number; sets: number; minutes: number; date: string };
@@ -43,7 +43,7 @@ function today() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export function WorkoutOverview({ onDashboard }: { onDashboard: () => void }) {
+export function WorkoutOverview() {
   const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   const data = useMemo(() => parse(raw), [raw]);
   const [category, setCategory] = useState<Category>("Strength");
@@ -73,7 +73,6 @@ export function WorkoutOverview({ onDashboard }: { onDashboard: () => void }) {
     setMessage("Body weight saved.");
   }
   return <div className="page-content workout-page">
-    <button className="workout-back" onClick={onDashboard}><ArrowLeft size={16} /> Dashboard</button>
     <header className="workout-hero">
       <div><span className="workout-kicker"><Activity size={15} /> Training tracker</span><h1>Workouts</h1><p>Track exercises and body weight in one place.</p></div>
       <div className="workout-hero-art" aria-hidden="true"><Dumbbell size={60} strokeWidth={1.3} /></div>

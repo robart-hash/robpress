@@ -499,9 +499,9 @@ export default function DashboardPage() {
             </footer>
           </div>
         ) : activeNav === "Workouts" ? (
-          <WorkoutOverview onDashboard={() => setActiveNav("Dashboard")} />
+          <WorkoutOverview />
         ) : activeNav === "Nutrition" || activeNav === "Progress" || activeNav === "Reminders" ? (
-          <WellnessTracker key={activeNav} section={activeNav} onDashboard={() => setActiveNav("Dashboard")} />
+          <WellnessTracker key={activeNav} section={activeNav} />
         ) : (
           <div className="coming-soon-wrap view-enter" key={activeNav}>
             <div className="coming-soon-card">
@@ -512,7 +512,6 @@ export default function DashboardPage() {
                 <button className="hero-button" onClick={() => setShowOnboarding(true)}>Personalize dashboard</button>
                 <button className="hero-button" onClick={() => setPreviewWelcome(true)}>Preview welcome flow</button>
               </> : <p>Coming soon</p>}
-              <button className="hero-button" onClick={() => setActiveNav("Dashboard")}><Home size={16} /> Dashboard</button>
             </div>
           </div>
         )}
